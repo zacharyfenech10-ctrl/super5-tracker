@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super5 Statistics Dashboard</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--muted:#91a2bb;--text:#edf3fb;--accent:#69d5ae;--line:#26354d;--gold:#e7bd69}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(25px,5vw,38px);margin:0}h2{font-size:19px;margin:0 0 14px}p{color:var(--muted);line-height:1.5}
+small,.muted{color:var(--muted)}.tag{border:1px solid #326c5a;color:var(--accent);border-radius:20px;padding:5px 10px;font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.metric{background:#0d1728;border:1px solid var(--line);border-radius:12px;padding:14px}.metric b{font-size:26px;display:block;margin-top:5px}
+button,.filebtn{background:var(--accent);color:#082019;border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+input[type=file]{max-width:100%;color:var(--muted)}input[type=date]{background:#0d1728;color:var(--text);border:1px solid var(--line);padding:8px;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.scroll{overflow:auto}.balls{display:flex;gap:5px;flex-wrap:wrap}.ball{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#213b53;border:1px solid #38536d;font-weight:700}
+.note{border-left:3px solid var(--gold);padding:9px 12px;color:var(--muted);background:#191f2b;border-radius:5px}
+.bar{height:9px;background:#25344a;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.hidden{display:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+a{color:var(--accent)}footer{padding:25px 0;color:var(--muted);font-size:12px}
+</style></head>
+<body><main>
+<header><div><h1>SUPER5 <span style="color:var(--accent)">/</span> Analytics</h1><p>Malta · Draw analysis workspace</p></div><span class="tag" id="status">No verified draw data loaded</span></header>
+<section class="panel">
+<h2>Load your draw history</h2>
+<p>Import a CSV with columns <b>draw,date,n1,n2,n3,n4,n5</b>. The dashboard recalculates everything in your browser. No data is sent anywhere.</p>
+<input id="file" type="file" accept=".csv,text/csv">
+<button id="sample" style="margin-left:8px">Download CSV template</button>
+<p class="note">Important: this starter version deliberately contains no invented historical results. Load a verified export from the official Malta National Lottery archive before using the statistics.</p>
+</section>
+<section class="grid" id="metrics">
+<div class="metric"><small>Draws loaded</small><b id="drawcount">0</b></div>
+<div class="metric"><small>Numbers analysed</small><b id="numcount">0</b></div>
+<div class="metric"><small>Most frequent</small><b id="hot">—</b></div>
+<div class="metric"><small>Least frequent</small><b id="cold">—</b></div>
+</section>
+<div class="two">
+<section class="panel"><h2>Number frequency (1–49)</h2><div class="scroll"><table id="freq"><thead><tr><th>Number</th><th>Count</th><th>Share</th><th>Frequency</th></tr></thead><tbody><tr><td colspan="4" class="muted">Load verified draws to calculate.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Ordered-position statistics</h2><p class="muted">Each draw is sorted lowest to highest before calculating positions.</p><div class="scroll"><table id="positions"><thead><tr><th>Position</th><th>Mean</th><th>Median</th><th>Mode</th><th>Range</th></tr></thead><tbody><tr><td colspan="5" class="muted">Awaiting data.</td></tr></tbody></table></div></section>
+</div>
+<div class="two">
+<section class="panel"><h2>Odd / even</h2><div id="oddEven" class="muted">Awaiting data.</div></section>
+<section class="panel"><h2>Low / high</h2><p class="muted">Low = 1–24 · High = 25–49</p><div id="lowHigh" class="muted">Awaiting data.</div></section>
+</div>
+<div class="two">
+<section class="panel"><h2>Most common pairs</h2><div class="scroll"><table id="pairs"><thead><tr><th>Pair</th><th>Together</th></tr></thead><tbody><tr><td colspan="2" class="muted">Awaiting data.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Most common triplets</h2><div class="scroll"><table id="triplets"><thead><tr><th>Triplet</th><th>Together</th></tr></thead><tbody><tr><td colspan="2" class="muted">Awaiting data.</td></tr></tbody></table></div></section>
+</div>
+<section class="panel"><h2>Consecutive-number patterns</h2><div id="consecutive" class="muted">Awaiting data.</div></section>
+<section class="panel"><h2>Draw history</h2><div class="scroll"><table id="draws"><thead><tr><th>Draw</th><th>Date</th><th>Numbers</th></tr></thead><tbody><tr><td colspan="3" class="muted">No draws loaded.</td></tr></tbody></table></div></section>
+<footer>Super5 Analytics · Descriptive statistics only. Historical frequency does not predict future lottery outcomes. Confirm all results against <a href="https://lottery.mt/super5/results/history/" target="_blank" rel="noopener">the official Malta National Lottery archive</a>.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function mode(a){let m=new Map();a.forEach(x=>m.set(x,(m.get(x)||0)+1));let max=Math.max(...m.values());return [...m].filter(x=>x[1]===max).map(x=>x[0]).sort((a,b)=>a-b).join(", ")+(max===1?" (all unique)":"")}
+function median(a){let s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2}
+function pct(a,b){return b?(100*a/b).toFixed(1)+"%":"0%"}
+function row(tbody,cols){let tr=document.createElement("tr");cols.forEach(c=>{let td=document.createElement("td");td.textContent=c;tr.appendChild(td)});tbody.appendChild(tr)}
+let draws=[];
+function render(){
+ const nums=draws.flatMap(d=>d.n), total=nums.length, counts=Array.from({length:49},(_,i)=>({n:i+1,c:nums.filter(x=>x===i+1).length}));
+ $("drawcount").textContent=draws.length;$("numcount").textContent=total;
+ if(!total){$("status").textContent="No verified draw data loaded";return}
+ const max=Math.max(...counts.map(x=>x.c)),min=Math.min(...counts.map(x=>x.c));
+ $("hot").textContent=counts.filter(x=>x.c===max).map(x=>x.n).join(", ");
+ $("cold").textContent=counts.filter(x=>x.c===min).map(x=>x.n).join(", ");
+ $("status").textContent=draws.length+" draws loaded";
+ let tb=$("freq").querySelector("tbody");tb.innerHTML="";
+ counts.forEach(x=>{let tr=document.createElement("tr");[x.n,x.c,pct(x.c,total)].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});let td=document.createElement("td");td.innerHTML='<div class="bar"><i style="width:'+(max?100*x.c/max:0)+'%"></i></div>';tr.appendChild(td);tb.appendChild(tr)});
+ let sorted=draws.map(d=>[...d.n].sort((a,b)=>a-b)),pt=$("positions").querySelector("tbody");pt.innerHTML="";
+ for(let i=0;i<5;i++){let a=sorted.map(x=>x[i]);row(pt,[""+(i+1), (a.reduce((s,x)=>s+x,0)/a.length).toFixed(2),median(a),mode(a),Math.max(...a)-Math.min(...a)])}
+ let odd=nums.filter(x=>x%2).length,even=total-odd;
+ $("oddEven").innerHTML=`<div class="grid"><div class="metric">Odd <b>${odd}</b><small>${pct(odd,total)}</small></div><div class="metric">Even <b>${even}</b><small>${pct(even,total)}</small></div></div>`;
+ let low=nums.filter(x=>x<=24).length,high=total-low;
+ $("lowHigh").innerHTML=`<div class="grid"><div class="metric">Low 1–24 <b>${low}</b><small>${pct(low,total)}</small></div><div class="metric">High 25–49 <b>${high}</b><small>${pct(high,total)}</small></div></div>`;
+ let pair=new Map(),tri=new Map(),consec=0,consecPairs=0,patterns=new Map();
+ sorted.forEach(a=>{let ps=0;for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){let k=a[i]+"-"+a[j];pair.set(k,(pair.get(k)||0)+1);if(a[j]===a[i]+1)ps++}
+ for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)for(let k=j+1;k<5;k++){let key=[a[i],a[j],a[k]].join("-");tri.set(key,(tri.get(key)||0)+1)}
+ if(ps){consec++;consecPairs+=ps}patterns.set(ps,(patterns.get(ps)||0)+1)});
+ function top(map,id){let arr=[...map].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).filter(x=>x[1]>1).slice(0,15),body=$(id).querySelector("tbody");body.innerHTML="";if(!arr.length){row(body,["No repeats found","—"]);return}arr.forEach(x=>row(body,[x[0],x[1]]))}
+ top(pair,"pairs");top(tri,"triplets");
+ $("consecutive").textContent=`${consec} of ${draws.length} draws (${pct(consec,draws.length)}) contained at least one consecutive pair; ${consecPairs} consecutive-pair occurrences in total.`;
+ let db=$("draws").querySelector("tbody");db.innerHTML="";[...draws].sort((a,b)=>b.date.localeCompare(a.date)).forEach(d=>{let tr=document.createElement("tr");[d.draw,d.date].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});let td=document.createElement("td"),wrap=document.createElement("div");wrap.className="balls";d.n.forEach(n=>{let s=document.createElement("span");s.className="ball";s.textContent=n;wrap.appendChild(s)});td.appendChild(wrap);tr.appendChild(td);db.appendChild(tr)});
+}
+function parseCSV(txt){
+ const lines=txt.trim().split(/\r?\n/);if(lines.length<2)throw Error("CSV has no draw rows");
+ const head=lines[0].split(",").map(x=>x.trim().toLowerCase());const ix=["draw","date","n1","n2","n3","n4","n5"].map(x=>head.indexOf(x));
+ if(ix.some(x=>x<0))throw Error("Required headers: draw,date,n1,n2,n3,n4,n5");
+ let data=lines.slice(1).filter(Boolean).map(line=>{let c=line.split(",");let n=ix.slice(2).map(i=>Number(c[i]));if(n.some(x=>!Number.isInteger(x)||x<1||x>49)||new Set(n).size!==5)throw Error("Each row needs five unique numbers from 1 to 49");return {draw:c[ix[0]],date:c[ix[1]],n:n.sort((a,b)=>a-b)}});
+ if(data.some(d=>d.n.length!==5))throw Error("Invalid draw row");return data;
+}
+$("file").addEventListener("change",async e=>{try{draws=parseCSV(await e.target.files[0].text());render()}catch(err){alert(err.message)}});
+$("sample").onclick=()=>{let b=new Blob(["draw,date,n1,n2,n3,n4,n5\n"],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="super5_draws_template.csv";a.click();URL.revokeObjectURL(a.href)};
+</script></body></html>
